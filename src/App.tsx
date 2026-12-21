@@ -29,6 +29,7 @@ import { Step1And2ProjectProcurement } from './components/Step1And2ProjectProcur
 import { Step3TimeLogsAndCashFlow } from './components/Step3TimeLogsAndCashFlow';
 import { Step4SCurveAndProfitLoss } from './components/Step4SCurveAndProfitLoss';
 import { ArchiveDatabaseModal } from './components/ArchiveDatabaseModal';
+import { PrintableProjectReport } from './components/PrintableProjectReport';
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
@@ -111,39 +112,34 @@ export function App() {
     setActiveProjectId('');
   };
 
+  const handleSavePDF = () => {
+    if (!activeProject) return;
+    const originalTitle = document.title;
+    const safeCode = (activeProject.projectCode || activeProject.projectName || 'Project')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, '_');
+    document.title = `Laporan_Project_${safeCode}`;
+    const restoreTitle = () => {
+      document.title = originalTitle;
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+    window.print();
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
-      {/* KOP SURAT RESMI SAAT CETAK / SAVE PDF */}
-      {activeProject && (
-        <div className="print-only p-4 mb-4 border-b-4 border-slate-900">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight">
-                LAPORAN TRACKING PROJECT MANAGEMENT
-              </h1>
-              <p className="text-xs text-slate-600">
-                Persiapan Project, Procurement, Time Logs, BAST Admin & Evaluasi Kurva S
-              </p>
-            </div>
-            <div className="text-right text-xs font-mono">
-              <div className="font-bold text-slate-900">
-                Kode: {activeProject.projectCode || '-'}
-              </div>
-              <div>
-                Tanggal Cetak:{' '}
-                {new Date().toLocaleDateString('id-ID', {
-                  day: '2-digit',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </div>
-            </div>
-          </div>
+    <>
+      {/* DOKUMEN KHUSUS SAVE PDF (Hanya data inti hasil input, tanpa UI web) */}
+      {activeProject && analytics && (
+        <div className="print-only">
+          <PrintableProjectReport project={activeProject} analytics={analytics} />
         </div>
       )}
 
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg no-print">
+      {/* ANTARMUKA APLIKASI INTERAKTIF (Tidak ikut tercetak saat Save PDF) */}
+      <div className="no-print min-h-screen flex flex-col bg-slate-100 text-slate-900">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
         <div className="max-w-[1460px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           {/* Brand Logo */}
           <div className="flex items-center gap-3">
@@ -215,8 +211,8 @@ export function App() {
                 </button>
 
                 <button
-                  onClick={() => window.print()}
-                  title="Save PDF / Cetak Laporan Resmi A4"
+                  onClick={handleSavePDF}
+                  title="Save PDF / Cetak Laporan Inti Resmi A4"
                   className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -387,7 +383,7 @@ export function App() {
       />
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500 no-print">
+      <footer className="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
         <div className="max-w-[1460px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             <strong>Sistem Tracking Project Management</strong> — Persiapan Project, Procurement,
@@ -399,7 +395,8 @@ export function App() {
           </span>
         </div>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }
 

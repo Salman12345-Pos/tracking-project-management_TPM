@@ -108,7 +108,7 @@ flowchart TD
 ## 6. Fitur Save Excel (.xls) & Save PDF Resmi
 
 - **Save Excel (`.xls`)**: Menghasilkan laporan spreadsheet Microsoft Excel lengkap berformat tabel rapi untuk seluruh 6 tahapan.
-- **Save PDF**: Cetak laporan resmi ukuran `A4 Landscape` lengkap dengan kop laporan dan blok tanda tangan pengesahan.
+- **Save PDF**: Mencetak laporan khusus berformat **A4 Portrait** yang hanya menampilkan data inti hasil input (tanpa form, tombol, atau elemen UI aplikasi), dilengkapi ringkasan eksekutif, tabel rapi, grafik vektor Kurva S, lampiran foto dokumentasi, dan blok pengesahan tanda tangan.
 
 ---
 
@@ -123,6 +123,7 @@ c:\Project Tracking Management\
 │   │   ├── Step1And2ProjectProcurement.tsx # Tahap 1, 2 (Persiapan Project) & 3 (Procurement)
 │   │   ├── Step3TimeLogsAndCashFlow.tsx    # Tahap 4 (Time Logs + Upload Foto) & 5 (BAST & Invoice Admin)
 │   │   ├── Step4SCurveAndProfitLoss.tsx    # Tahap 6 (Grafik Kurva S, Tabel & Evaluasi Untung/Rugi)
+│   │   ├── PrintableProjectReport.tsx      # Template dokumen cetak/Save PDF khusus data inti (A4 Portrait)
 │   │   └── ArchiveDatabaseModal.tsx        # Modal Manajemen Database Arsip Proyek
 │   ├── data\
 │   │   └── initialProjects.ts              # State awal kosong & factory proyek baru kosong
