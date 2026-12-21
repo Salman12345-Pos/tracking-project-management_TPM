@@ -6,8 +6,6 @@ import {
   TrendingUp,
   Wand2,
   Camera,
-  Image as ImageIcon,
-  Eye,
   X,
   Send,
   FileCheck2,
@@ -15,7 +13,7 @@ import {
 } from 'lucide-react';
 import {
   BASTAndAdminBilling,
-  CDWProject,
+  Project,
   CostCalculationMode,
   ProjectSummaryAnalytics,
   TimeLogEntry,
@@ -24,9 +22,9 @@ import {
 import { formatPercent, formatRupiah, round2 } from '../utils/scurveCalculations';
 
 interface Step3Props {
-  project: CDWProject;
+  project: Project;
   analytics: ProjectSummaryAnalytics;
-  onUpdateProject: (updated: CDWProject) => void;
+  onUpdateProject: (updated: Project) => void;
 }
 
 export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
@@ -34,23 +32,20 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
   analytics,
   onUpdateProject,
 }) => {
-  // State tambah baris Time Log baru
   const [periodLabel, setPeriodLabel] = useState(`Minggu ${project.timeLogs.length + 1}`);
   const [dateRange, setDateRange] = useState('');
   const [activity, setActivity] = useState('');
-  const [plannedProgress, setPlannedProgress] = useState<string>('15');
-  const [actualProgress, setActualProgress] = useState<string>('15');
+  const [plannedProgress, setPlannedProgress] = useState<string>('');
+  const [actualProgress, setActualProgress] = useState<string>('');
   const [cashOutCost, setCashOutCost] = useState<string>('');
   const [costDescription, setCostDescription] = useState('');
 
-  // State Lightbox Preview Gambar Dokumentasi
   const [previewPhoto, setPreviewPhoto] = useState<{
     photo: TimeLogPhoto;
     periodLabel: string;
     activity: string;
   } | null>(null);
 
-  // State tambah dokumen lampiran di BAST/Admin
   const [newDocItem, setNewDocItem] = useState('');
 
   const handleAddTimeLog = (e: React.FormEvent) => {
@@ -60,13 +55,12 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     const newEntry: TimeLogEntry = {
       id: `tl-${Date.now()}`,
       periodLabel: periodLabel.trim() || `Minggu ${project.timeLogs.length + 1}`,
-      dateRange: dateRange.trim() || 'Sesuai Jadwal',
+      dateRange: dateRange.trim() || '-',
       activity: activity.trim(),
       plannedProgress: Math.max(0, Number(plannedProgress) || 0),
       actualProgress: Math.max(0, Number(actualProgress) || 0),
       cashOutCost: Math.max(0, Number(cashOutCost) || 0),
-      costDescription:
-        costDescription.trim() || 'Pengeluaran operasional & pengadaan periode berjalan',
+      costDescription: costDescription.trim() || '',
       status: Number(actualProgress) > 0 ? 'Selesai' : 'Belum Mulai',
       photos: [],
     };
@@ -81,8 +75,8 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     setPeriodLabel(`Minggu ${nextLogs.length + 1}`);
     setDateRange('');
     setActivity('');
-    setPlannedProgress('10');
-    setActualProgress('10');
+    setPlannedProgress('');
+    setActualProgress('');
     setCashOutCost('');
     setCostDescription('');
   };
@@ -110,7 +104,6 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     });
   };
 
-  // Upload & Kompresi Gambar Dokumentasi pada Baris Time Log (Revisi 3)
   const handleUploadPhotoForTimeLog = (
     timeLogId: string,
     e: React.ChangeEvent<HTMLInputElement>
@@ -123,7 +116,6 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          // Resize gambar maksimal lebar 900px agar hemat database lokal namun tetap tajam
           const canvas = document.createElement('canvas');
           const maxW = 900;
           const scale = img.width > maxW ? maxW / img.width : 1;
@@ -196,7 +188,6 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     });
   };
 
-  // Genapkan Progress Berjalan ke 100% (Completion)
   const handleCompleteTo100Percent = () => {
     if (project.timeLogs.length === 0) return;
     let running = 0;
@@ -218,7 +209,6 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     });
   };
 
-  // Distribusi Cash Flow dari Total Procurement
   const handleSyncCashFlowFromProcurement = () => {
     if (project.timeLogs.length === 0 || analytics.totalProcurement <= 0) return;
     const totalProc = analytics.totalProcurement;
@@ -246,19 +236,18 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
     });
   };
 
-  // Handler BAST & Penagihan Admin (Revisi 4)
   const bast: BASTAndAdminBilling = project.bastAndBilling || {
-    bastNumber: `BAST/${project.projectCode}/2026`,
-    bastDate: new Date().toISOString().slice(0, 10),
-    bastClientSigner: project.clientName,
+    bastNumber: '',
+    bastDate: '',
+    bastClientSigner: '',
     sentToAdminStatus: 'Belum Dikirim ke Admin',
-    sentToAdminDate: new Date().toISOString().slice(0, 10),
-    adminPicName: project.adminName || 'Bagian Admin',
-    invoiceNumber: `INV/${project.projectCode}/2026`,
-    invoiceDate: new Date().toISOString().slice(0, 10),
-    invoiceAmount: project.projectValue,
-    taxInvoiceNumber: '010.004-26.00000000',
-    includedDocuments: ['Berita Acara Serah Terima (BAST)', 'Invoice & Faktur Pajak'],
+    sentToAdminDate: '',
+    adminPicName: '',
+    invoiceNumber: '',
+    invoiceDate: '',
+    invoiceAmount: 0,
+    taxInvoiceNumber: '',
+    includedDocuments: [],
     paymentStatus: 'Draft / Persiapan BAST',
     adminNotes: '',
   };
@@ -281,9 +270,10 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
         ...bast,
         sentToAdminStatus: 'Sudah Dikirim ke Bagian Admin',
         sentToAdminDate: new Date().toISOString().slice(0, 10),
+        adminPicName: bast.adminPicName || project.adminName || '',
         paymentStatus:
           bast.paymentStatus === 'Draft / Persiapan BAST'
-            ? 'Invoice Terkirim ke Klien'
+            ? 'Menunggu Verifikasi Admin'
             : bast.paymentStatus,
       },
       updatedAt: new Date().toISOString(),
@@ -331,13 +321,14 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
             <button
               type="button"
               onClick={handleSyncCashFlowFromProcurement}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+              disabled={project.timeLogs.length === 0 || analytics.totalProcurement <= 0}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-amber-300 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
             >
               <Wand2 className="w-3.5 h-3.5" />
               Bagi Cash Flow dari Total Procurement
             </button>
 
-            {!analytics.isCompleted && (
+            {!analytics.isCompleted && project.timeLogs.length > 0 && (
               <button
                 type="button"
                 onClick={handleCompleteTo100Percent}
@@ -447,7 +438,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 required
                 value={periodLabel}
                 onChange={(e) => setPeriodLabel(e.target.value)}
-                placeholder="Minggu 7"
+                placeholder="Minggu 1"
                 className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"
               />
             </div>
@@ -460,7 +451,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 type="text"
                 value={dateRange}
                 onChange={(e) => setDateRange(e.target.value)}
-                placeholder="13 Nov - 20 Nov 2026"
+                placeholder="Tgl mulai - selesai"
                 className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
             </div>
@@ -490,6 +481,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 max="100"
                 value={plannedProgress}
                 onChange={(e) => setPlannedProgress(e.target.value)}
+                placeholder="0"
                 className="w-full px-2 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-mono text-center font-bold"
               />
             </div>
@@ -505,6 +497,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 max="100"
                 value={actualProgress}
                 onChange={(e) => setActualProgress(e.target.value)}
+                placeholder="0"
                 className="w-full px-2 py-2 rounded-lg border border-emerald-300 bg-white text-xs font-mono text-center font-bold text-emerald-800"
               />
             </div>
@@ -571,184 +564,193 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {project.timeLogs.map((log, idx) => {
-                  const computed = analytics.curvePoints[idx];
-                  const photos = log.photos || [];
-                  return (
-                    <tr key={log.id} className="hover:bg-slate-50/90 align-top">
-                      <td className="p-1.5 border-r border-slate-200">
-                        <input
-                          type="text"
-                          value={log.periodLabel}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(log.id, 'periodLabel', e.target.value)
-                          }
-                          className="w-full px-2 py-1 text-center font-mono font-bold text-indigo-700 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent"
-                        />
-                      </td>
-                      <td className="p-1.5 border-r border-slate-200">
-                        <input
-                          type="text"
-                          value={log.dateRange}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(log.id, 'dateRange', e.target.value)
-                          }
-                          className="w-full px-2 py-1 text-slate-600 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent text-[11px]"
-                        />
-                      </td>
-                      <td className="p-1.5 border-r border-slate-200 space-y-1">
-                        <input
-                          type="text"
-                          value={log.activity}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(log.id, 'activity', e.target.value)
-                          }
-                          className="w-full px-2 py-1 font-semibold text-slate-900 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent"
-                        />
-                        <input
-                          type="text"
-                          value={log.costDescription}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(log.id, 'costDescription', e.target.value)
-                          }
-                          placeholder="Catatan pengeluaran kas..."
-                          className="w-full px-2 py-0.5 text-slate-500 rounded border border-transparent hover:border-slate-200 bg-transparent text-[10px]"
-                        />
-                      </td>
-                      <td className="p-1.5 border-r border-slate-200 bg-indigo-50/30">
-                        <input
-                          type="number"
-                          step="0.5"
-                          min="0"
-                          max="100"
-                          value={log.plannedProgress}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(
-                              log.id,
-                              'plannedProgress',
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                          }
-                          className="w-full px-2 py-1 text-center font-mono font-semibold text-indigo-800 rounded border border-indigo-200 bg-white"
-                        />
-                      </td>
-                      <td className="p-1.5 border-r border-slate-200 bg-emerald-50/40">
-                        <input
-                          type="number"
-                          step="0.5"
-                          min="0"
-                          max="100"
-                          value={log.actualProgress}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(
-                              log.id,
-                              'actualProgress',
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                          }
-                          className="w-full px-2 py-1 text-center font-mono font-extrabold text-emerald-800 rounded border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500"
-                        />
-                      </td>
-                      <td className="py-2.5 px-2 text-center font-mono font-extrabold border-r border-slate-200 bg-emerald-50/80">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] ${
-                            (computed?.actualCum ?? 0) >= 100
-                              ? 'bg-emerald-600 text-white'
-                              : 'text-emerald-900'
-                          }`}
-                        >
-                          {formatPercent(computed?.actualCum ?? 0, 1)}
-                        </span>
-                      </td>
-                      <td className="p-1.5 border-r border-slate-200 bg-rose-50/30">
-                        <input
-                          type="number"
-                          step="1000000"
-                          min="0"
-                          value={log.cashOutCost}
-                          onChange={(e) =>
-                            handleUpdateTimeLog(
-                              log.id,
-                              'cashOutCost',
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                          }
-                          className="w-full px-2 py-1 text-right font-mono font-bold text-rose-800 rounded border border-rose-200 bg-white focus:ring-2 focus:ring-rose-500"
-                        />
-                      </td>
-                      <td className="py-2.5 px-2.5 text-right font-mono font-bold text-slate-800 border-r border-slate-200 bg-slate-50">
-                        {formatRupiah(computed?.cashOutCum ?? 0)}
-                      </td>
+                {project.timeLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="py-8 text-center text-slate-400">
+                      Belum ada data Time Logs. Silakan tambahkan tahapan timeline pengerjaan pada
+                      form di atas.
+                    </td>
+                  </tr>
+                ) : (
+                  project.timeLogs.map((log, idx) => {
+                    const computed = analytics.curvePoints[idx];
+                    const photos = log.photos || [];
+                    return (
+                      <tr key={log.id} className="hover:bg-slate-50/90 align-top">
+                        <td className="p-1.5 border-r border-slate-200">
+                          <input
+                            type="text"
+                            value={log.periodLabel}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(log.id, 'periodLabel', e.target.value)
+                            }
+                            className="w-full px-2 py-1 text-center font-mono font-bold text-indigo-700 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent"
+                          />
+                        </td>
+                        <td className="p-1.5 border-r border-slate-200">
+                          <input
+                            type="text"
+                            value={log.dateRange}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(log.id, 'dateRange', e.target.value)
+                            }
+                            className="w-full px-2 py-1 text-slate-600 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent text-[11px]"
+                          />
+                        </td>
+                        <td className="p-1.5 border-r border-slate-200 space-y-1">
+                          <input
+                            type="text"
+                            value={log.activity}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(log.id, 'activity', e.target.value)
+                            }
+                            className="w-full px-2 py-1 font-semibold text-slate-900 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 bg-transparent"
+                          />
+                          <input
+                            type="text"
+                            value={log.costDescription}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(log.id, 'costDescription', e.target.value)
+                            }
+                            placeholder="Catatan pengeluaran kas..."
+                            className="w-full px-2 py-0.5 text-slate-500 rounded border border-transparent hover:border-slate-200 bg-transparent text-[10px]"
+                          />
+                        </td>
+                        <td className="p-1.5 border-r border-slate-200 bg-indigo-50/30">
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            max="100"
+                            value={log.plannedProgress}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(
+                                log.id,
+                                'plannedProgress',
+                                Math.max(0, Number(e.target.value) || 0)
+                              )
+                            }
+                            className="w-full px-2 py-1 text-center font-mono font-semibold text-indigo-800 rounded border border-indigo-200 bg-white"
+                          />
+                        </td>
+                        <td className="p-1.5 border-r border-slate-200 bg-emerald-50/40">
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            max="100"
+                            value={log.actualProgress}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(
+                                log.id,
+                                'actualProgress',
+                                Math.max(0, Number(e.target.value) || 0)
+                              )
+                            }
+                            className="w-full px-2 py-1 text-center font-mono font-extrabold text-emerald-800 rounded border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500"
+                          />
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-mono font-extrabold border-r border-slate-200 bg-emerald-50/80">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] ${
+                              (computed?.actualCum ?? 0) >= 100
+                                ? 'bg-emerald-600 text-white'
+                                : 'text-emerald-900'
+                            }`}
+                          >
+                            {formatPercent(computed?.actualCum ?? 0, 1)}
+                          </span>
+                        </td>
+                        <td className="p-1.5 border-r border-slate-200 bg-rose-50/30">
+                          <input
+                            type="number"
+                            step="1000000"
+                            min="0"
+                            value={log.cashOutCost}
+                            onChange={(e) =>
+                              handleUpdateTimeLog(
+                                log.id,
+                                'cashOutCost',
+                                Math.max(0, Number(e.target.value) || 0)
+                              )
+                            }
+                            className="w-full px-2 py-1 text-right font-mono font-bold text-rose-800 rounded border border-rose-200 bg-white focus:ring-2 focus:ring-rose-500"
+                          />
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right font-mono font-bold text-slate-800 border-r border-slate-200 bg-slate-50">
+                          {formatRupiah(computed?.cashOutCum ?? 0)}
+                        </td>
 
-                      {/* REVISI 3: KOLOM DAFTAR GAMBAR / DOKUMENTASI PROGRESS */}
-                      <td className="p-2 border-r border-slate-200 bg-indigo-50/20">
-                        <div className="space-y-2">
-                          {photos.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {photos.map((ph) => (
-                                <div
-                                  key={ph.id}
-                                  className="group relative w-20 rounded-lg overflow-hidden border border-slate-300 bg-white shadow-sm"
-                                >
-                                  <img
-                                    src={ph.dataUrl}
-                                    alt={ph.title}
-                                    onClick={() =>
-                                      setPreviewPhoto({
-                                        photo: ph,
-                                        periodLabel: log.periodLabel,
-                                        activity: log.activity,
-                                      })
-                                    }
-                                    className="w-20 h-12 object-cover cursor-pointer hover:opacity-90 transition"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeletePhoto(log.id, ph.id)}
-                                    title="Hapus foto dokumentasi"
-                                    className="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition"
+                        {/* KOLOM DAFTAR GAMBAR / DOKUMENTASI PROGRESS */}
+                        <td className="p-2 border-r border-slate-200 bg-indigo-50/20">
+                          <div className="space-y-2">
+                            {photos.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {photos.map((ph) => (
+                                  <div
+                                    key={ph.id}
+                                    className="group relative w-20 rounded-lg overflow-hidden border border-slate-300 bg-white shadow-sm"
                                   >
-                                    <X className="w-2.5 h-2.5" />
-                                  </button>
-                                  <input
-                                    type="text"
-                                    value={ph.title}
-                                    onChange={(e) =>
-                                      handleUpdatePhotoTitle(log.id, ph.id, e.target.value)
-                                    }
-                                    className="w-full px-1 py-0.5 text-[9px] text-slate-700 truncate border-t border-slate-200 focus:outline-none"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                    <img
+                                      src={ph.dataUrl}
+                                      alt={ph.title}
+                                      onClick={() =>
+                                        setPreviewPhoto({
+                                          photo: ph,
+                                          periodLabel: log.periodLabel,
+                                          activity: log.activity,
+                                        })
+                                      }
+                                      className="w-20 h-12 object-cover cursor-pointer hover:opacity-90 transition"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeletePhoto(log.id, ph.id)}
+                                      title="Hapus foto dokumentasi"
+                                      className="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition"
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                    <input
+                                      type="text"
+                                      value={ph.title}
+                                      onChange={(e) =>
+                                        handleUpdatePhotoTitle(log.id, ph.id, e.target.value)
+                                      }
+                                      className="w-full px-1 py-0.5 text-[9px] text-slate-700 truncate border-t border-slate-200 focus:outline-none"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
 
-                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px] cursor-pointer shadow-sm transition">
-                            <Camera className="w-3.5 h-3.5" />
-                            <span>+ Upload Foto ({photos.length})</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              multiple
-                              onChange={(e) => handleUploadPhotoForTimeLog(log.id, e)}
-                              className="hidden"
-                            />
-                          </label>
-                        </div>
-                      </td>
+                            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px] cursor-pointer shadow-sm transition">
+                              <Camera className="w-3.5 h-3.5" />
+                              <span>+ Upload Foto ({photos.length})</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                onChange={(e) => handleUploadPhotoForTimeLog(log.id, e)}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </td>
 
-                      <td className="py-2.5 px-2 text-center">
-                        <button
-                          onClick={() => handleDeleteTimeLog(log.id)}
-                          title="Hapus baris time log"
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50"
-                        >
-                          <Trash2 className="w-4 h-4 inline" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        <td className="py-2.5 px-2 text-center">
+                          <button
+                            onClick={() => handleDeleteTimeLog(log.id)}
+                            title="Hapus baris time log"
+                            className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50"
+                          >
+                            <Trash2 className="w-4 h-4 inline" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
               <tfoot className="bg-slate-900 text-white font-mono text-xs">
                 <tr>
@@ -785,7 +787,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
         </div>
       </div>
 
-      {/* TAHAP 5 (REVISI 4): SETELAH BAST KIRIM KE BAGIAN ADMIN UNTUK INVOICE / PENAGIHAN DAN LAINNYA */}
+      {/* TAHAP 5: SETELAH BAST (100%) ➔ KIRIM KE BAGIAN ADMIN UNTUK INVOICE / PENAGIHAN DAN LAINNYA */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -798,7 +800,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
               </h2>
               <p className="text-xs text-teal-200">
                 Setelah pekerjaan selesai dan BAST ditandatangani, dokumen dikirim ke Bagian Admin (
-                {project.adminName}) untuk penerbitan Invoice, Faktur Pajak & Penagihan
+                {project.adminName || '-'}) untuk penerbitan Invoice, Faktur Pajak & Penagihan
               </p>
             </div>
           </div>
@@ -840,6 +842,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                   type="text"
                   value={bast.bastNumber}
                   onChange={(e) => handleUpdateBast('bastNumber', e.target.value)}
+                  placeholder="Nomor BAST..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold"
                 />
               </div>
@@ -862,6 +865,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 type="text"
                 value={bast.bastClientSigner}
                 onChange={(e) => handleUpdateBast('bastClientSigner', e.target.value)}
+                placeholder="Nama perwakilan klien..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold"
               />
             </div>
@@ -892,6 +896,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                   type="text"
                   value={bast.adminPicName}
                   onChange={(e) => handleUpdateBast('adminPicName', e.target.value)}
+                  placeholder="Nama staf admin..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold"
                 />
               </div>
@@ -930,6 +935,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                   type="text"
                   value={bast.invoiceNumber}
                   onChange={(e) => handleUpdateBast('invoiceNumber', e.target.value)}
+                  placeholder="Nomor invoice..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-indigo-800"
                 />
               </div>
@@ -941,6 +947,7 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                   type="text"
                   value={bast.taxInvoiceNumber}
                   onChange={(e) => handleUpdateBast('taxInvoiceNumber', e.target.value)}
+                  placeholder="Nomor faktur pajak..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono"
                 />
               </div>
@@ -951,10 +958,11 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 <input
                   type="number"
                   step="1000000"
-                  value={bast.invoiceAmount}
+                  value={bast.invoiceAmount || ''}
                   onChange={(e) =>
                     handleUpdateBast('invoiceAmount', Math.max(0, Number(e.target.value) || 0))
                   }
+                  placeholder="0"
                   className="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white font-mono font-extrabold text-emerald-800"
                 />
               </div>
@@ -966,29 +974,33 @@ export const Step3TimeLogsAndCashFlow: React.FC<Step3Props> = ({
                 Daftar Berkas Lampiran Penagihan Admin (BAST, Invoice, Faktur Pajak & Lainnya):
               </label>
               <div className="flex flex-wrap gap-2">
-                {(bast.includedDocuments || []).map((docName, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold shadow-sm"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    {docName}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveIncludedDoc(i)}
-                      className="text-slate-400 hover:text-rose-600 ml-1"
+                {(bast.includedDocuments || []).length === 0 ? (
+                  <span className="text-slate-400 italic">Belum ada lampiran dokumen.</span>
+                ) : (
+                  (bast.includedDocuments || []).map((docName, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold shadow-sm"
                     >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      {docName}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveIncludedDoc(i)}
+                        className="text-slate-400 hover:text-rose-600 ml-1"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))
+                )}
               </div>
               <form onSubmit={handleAddIncludedDoc} className="flex gap-2 pt-1">
                 <input
                   type="text"
                   value={newDocItem}
                   onChange={(e) => setNewDocItem(e.target.value)}
-                  placeholder="Tambah dokumen penagihan lainnya (misal: Garansi Bank, Berita Acara UAT)..."
+                  placeholder="Tambah dokumen penagihan (misal: BAST, Invoice, Faktur Pajak)..."
                   className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white"
                 />
                 <button

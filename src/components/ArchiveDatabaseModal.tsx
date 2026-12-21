@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Database,
   Archive,
-  CheckCircle2,
   FolderOpen,
   Download,
   Upload,
@@ -11,20 +10,20 @@ import {
   HardDrive,
   Trash2,
 } from 'lucide-react';
-import { CDWProject } from '../types';
-import { calculateCDWProjectAnalytics, formatRupiah } from '../utils/scurveCalculations';
+import { Project } from '../types';
+import { calculateProjectAnalytics, formatRupiah } from '../utils/scurveCalculations';
 import { DatabaseSyncStatus } from '../utils/localArchiveDb';
 
 interface ArchiveDatabaseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  projects: CDWProject[];
+  projects: Project[];
   activeProjectId: string;
   dbStatus: DatabaseSyncStatus;
   onSelectProject: (id: string) => void;
   onToggleArchiveProject: (id: string) => void;
   onDeleteProject: (id: string) => void;
-  onImportDatabase: (imported: CDWProject[]) => void;
+  onImportDatabase: (imported: Project[]) => void;
 }
 
 export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
@@ -60,7 +59,6 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
   const handleExportDbFile = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      company: 'PT Cipta Duta Wacana',
       databaseEngine: 'Local Embedded JSON + IndexedDB Archive',
       projects,
     };
@@ -70,7 +68,7 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Database_Arsip_Proyek_PT_Cipta_Duta_Wacana.cdwdb.json`;
+    a.download = `Database_Arsip_Proyek.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -85,7 +83,7 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
       try {
         const parsed = JSON.parse(String(ev.target?.result || '{}'));
         const list = Array.isArray(parsed) ? parsed : parsed.projects;
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           onImportDatabase(list);
         } else {
           alert('File database tidak berisi daftar proyek yang valid.');
@@ -109,7 +107,7 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
             </div>
             <div>
               <h3 className="font-extrabold text-base flex items-center gap-2">
-                Database Arsip Proyek — PT Cipta Duta Wacana
+                Database Arsip Proyek
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold">
                   Tanpa MySQL (Embedded Local DB)
                 </span>
@@ -208,7 +206,7 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
                 <tr className="bg-slate-800 text-white font-bold">
                   <th className="py-3 px-3 text-left border-r border-slate-700">Kode & Project</th>
                   <th className="py-3 px-3 text-left border-r border-slate-700">
-                    PM & PIC PT Cipta Duta Wacana
+                    PM & PIC Project
                   </th>
                   <th className="py-3 px-3 text-right border-r border-slate-700">Nilai Project</th>
                   <th className="py-3 px-3 text-center border-r border-slate-700">Progress</th>
@@ -222,113 +220,126 @@ export const ArchiveDatabaseModal: React.FC<ArchiveDatabaseModalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredProjects.map((p) => {
-                  const st = calculateCDWProjectAnalytics(p);
-                  const isCurrent = p.id === activeProjectId;
-                  return (
-                    <tr
-                      key={p.id}
-                      className={`hover:bg-slate-50 ${
-                        isCurrent ? 'bg-indigo-50/40' : ''
-                      }`}
-                    >
-                      <td className="py-3 px-3 border-r border-slate-200">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">
-                            {p.projectCode}
-                          </span>
-                          {isCurrent && (
-                            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
-                              Sedang Dibuka
+                {filteredProjects.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-slate-400">
+                      Belum ada data proyek tersimpan di database arsip.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredProjects.map((p) => {
+                    const st = calculateProjectAnalytics(p);
+                    const isCurrent = p.id === activeProjectId;
+                    return (
+                      <tr
+                        key={p.id}
+                        className={`hover:bg-slate-50 ${
+                          isCurrent ? 'bg-indigo-50/40' : ''
+                        }`}
+                      >
+                        <td className="py-3 px-3 border-r border-slate-200">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">
+                              {p.projectCode || 'TANPA KODE'}
                             </span>
-                          )}
-                        </div>
-                        <div className="font-bold text-slate-900 mt-1">{p.projectName}</div>
-                        <div className="text-[11px] text-slate-500">Klien: {p.clientName}</div>
-                      </td>
+                            {isCurrent && (
+                              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+                                Sedang Dibuka
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-bold text-slate-900 mt-1">
+                            {p.projectName || '(Project Tanpa Nama)'}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            Klien: {p.clientName || '-'}
+                          </div>
+                        </td>
 
-                      <td className="py-3 px-3 border-r border-slate-200 space-y-0.5">
-                        <div>
-                          <span className="text-slate-400">PM: </span>
-                          <strong className="text-blue-800">{p.pmName}</strong>
-                        </div>
-                        <div>
-                          <span className="text-slate-400">PIC: </span>
-                          <strong className="text-indigo-800">{p.picName}</strong>
-                        </div>
-                        <div className="text-[10px] text-slate-500">Admin: {p.adminName}</div>
-                      </td>
+                        <td className="py-3 px-3 border-r border-slate-200 space-y-0.5">
+                          <div>
+                            <span className="text-slate-400">PM: </span>
+                            <strong className="text-blue-800">{p.pmName || '-'}</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">PIC: </span>
+                            <strong className="text-indigo-800">{p.picName || '-'}</strong>
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            Admin: {p.adminName || '-'}
+                          </div>
+                        </td>
 
-                      <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 border-r border-slate-200">
-                        {formatRupiah(st.projectValue)}
-                      </td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 border-r border-slate-200">
+                          {formatRupiah(st.projectValue)}
+                        </td>
 
-                      <td className="py-3 px-3 text-center border-r border-slate-200">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full font-mono font-bold text-[11px] ${
-                            st.isCompleted
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {st.totalActualPct.toFixed(0)}%
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-3 text-right font-mono font-extrabold border-r border-slate-200">
-                        <span
-                          className={
-                            st.financialStatus === 'UNTUNG'
-                              ? 'text-emerald-700'
-                              : st.financialStatus === 'RUGI'
-                              ? 'text-rose-700'
-                              : 'text-slate-700'
-                          }
-                        >
-                          {st.financialStatus}: {st.profitOrLossAmount >= 0 ? '+' : ''}
-                          {formatRupiah(st.profitOrLossAmount, true)}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-3 text-center border-r border-slate-200">
-                        <button
-                          onClick={() => onToggleArchiveProject(p.id)}
-                          className={`px-2.5 py-1 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 ${
-                            p.isArchived
-                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          }`}
-                        >
-                          <Archive className="w-3 h-3" />
-                          {p.isArchived ? 'Diarsipkan' : 'Proyek Aktif'}
-                        </button>
-                      </td>
-
-                      <td className="py-3 px-3 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            onClick={() => {
-                              onSelectProject(p.id);
-                              onClose();
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] flex items-center gap-1"
+                        <td className="py-3 px-3 text-center border-r border-slate-200">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full font-mono font-bold text-[11px] ${
+                              st.isCompleted
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
                           >
-                            <FolderOpen className="w-3.5 h-3.5" />
-                            Buka
+                            {st.totalActualPct.toFixed(0)}%
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3 text-right font-mono font-extrabold border-r border-slate-200">
+                          <span
+                            className={
+                              st.financialStatus === 'UNTUNG'
+                                ? 'text-emerald-700'
+                                : st.financialStatus === 'RUGI'
+                                ? 'text-rose-700'
+                                : 'text-slate-700'
+                            }
+                          >
+                            {st.financialStatus}: {st.profitOrLossAmount >= 0 ? '+' : ''}
+                            {formatRupiah(st.profitOrLossAmount, true)}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3 text-center border-r border-slate-200">
+                          <button
+                            onClick={() => onToggleArchiveProject(p.id)}
+                            className={`px-2.5 py-1 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 ${
+                              p.isArchived
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            }`}
+                          >
+                            <Archive className="w-3 h-3" />
+                            {p.isArchived ? 'Diarsipkan' : 'Proyek Aktif'}
                           </button>
-                          {projects.length > 1 && (
+                        </td>
+
+                        <td className="py-3 px-3 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => {
+                                onSelectProject(p.id);
+                                onClose();
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] flex items-center gap-1"
+                            >
+                              <FolderOpen className="w-3.5 h-3.5" />
+                              Buka
+                            </button>
                             <button
                               onClick={() => onDeleteProject(p.id)}
+                              title="Hapus proyek"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>

@@ -1,21 +1,16 @@
 import React, { useState } from 'react';
 import {
-  Building2,
   UserCheck,
   ShieldCheck,
   Wallet,
   Plus,
   Trash2,
   FileText,
-  Calendar,
   Send,
-  ClipboardCheck,
-  CheckCircle2,
-  Clock,
 } from 'lucide-react';
 import {
   AdminForwardStatus,
-  CDWProject,
+  Project,
   PreparationDocType,
   ProcurementCategory,
   ProcurementItem,
@@ -25,9 +20,9 @@ import {
 import { formatRupiah } from '../utils/scurveCalculations';
 
 interface Step1And2Props {
-  project: CDWProject;
+  project: Project;
   analytics: ProjectSummaryAnalytics;
-  onUpdateProject: (updated: CDWProject) => void;
+  onUpdateProject: (updated: Project) => void;
 }
 
 export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
@@ -35,15 +30,13 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
   analytics,
   onUpdateProject,
 }) => {
-  // State untuk form tambah dokumen Persiapan Project (Revisi 2)
   const [prepType, setPrepType] = useState<PreparationDocType>('Surat Penugasan');
   const [prepNumber, setPrepNumber] = useState('');
   const [prepTitle, setPrepTitle] = useState('');
   const [prepDate, setPrepDate] = useState(new Date().toISOString().slice(0, 10));
   const [prepForwardStatus, setPrepForwardStatus] =
-    useState<AdminForwardStatus>('Sudah Diteruskan ke Admin');
+    useState<AdminForwardStatus>('Belum Diteruskan');
 
-  // State untuk form baris baru Procurement
   const [newItemName, setNewItemName] = useState('');
   const [newCategory, setNewCategory] = useState<ProcurementCategory>('Barang');
   const [newQty, setNewQty] = useState<number>(1);
@@ -51,7 +44,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
   const [newPrice, setNewPrice] = useState<string>('');
   const [newVendor, setNewVendor] = useState('');
 
-  const handleFieldChange = (field: keyof CDWProject, value: any) => {
+  const handleFieldChange = (field: keyof Project, value: any) => {
     onUpdateProject({
       ...project,
       [field]: value,
@@ -59,13 +52,13 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
     });
   };
 
-  // Handler Tambah Surat Persiapan Project
   const handleAddPreparationDoc = (e: React.FormEvent) => {
     e.preventDefault();
     if (!prepTitle.trim()) return;
 
     const nextIdx = (project.preparations || []).length + 1;
-    const defaultNo = `00${nextIdx}/DOC-CDW/XI/2026`;
+    const year = new Date().getFullYear();
+    const defaultNo = `00${nextIdx}/DOC/${year}`;
 
     const newDoc: ProjectPreparationDoc = {
       id: `prep-${Date.now()}`,
@@ -73,9 +66,9 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
       docNumber: prepNumber.trim() || defaultNo,
       title: prepTitle.trim(),
       date: prepDate,
-      handledByPic: project.picName || 'PIC PT Cipta Duta Wacana',
+      handledByPic: project.picName || '',
       adminForwardStatus: prepForwardStatus,
-      adminReceivedBy: project.adminName || 'Bagian Admin',
+      adminReceivedBy: project.adminName || '',
     };
 
     onUpdateProject({
@@ -124,7 +117,6 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
     });
   };
 
-  // Handler Tambah Baris Procurement
   const handleAddProcurementRow = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newItemName.trim()) return;
@@ -140,8 +132,8 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
       unitPrice: unitPriceNum,
       totalPrice: qtyNum * unitPriceNum,
       vendor: newVendor.trim() || '-',
-      handledByPic: project.picName || 'PIC PT Cipta Duta Wacana',
-      adminForwardStatus: 'Sudah Diteruskan ke Admin',
+      handledByPic: project.picName || '',
+      adminForwardStatus: 'Belum Diteruskan',
     };
 
     onUpdateProject({
@@ -218,7 +210,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
             </div>
           </div>
           <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 font-mono text-xs font-semibold">
-            PT CIPTA DUTA WACANA
+            PROJECT TRACKING
           </span>
         </div>
 
@@ -248,15 +240,14 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                   type="text"
                   value={project.projectCode}
                   onChange={(e) => handleFieldChange('projectCode', e.target.value)}
-                  placeholder="CDW-2026-001"
+                  placeholder="Contoh: PRJ-2026-001"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
 
-            {/* REVISI 1: PM = PENANGGUNG JAWAB & PIC = PERSONAL IN CHARGE */}
+            {/* PM = PENANGGUNG JAWAB & PIC = PERSONAL IN CHARGE */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* PM = Penanggung Jawab */}
               <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-extrabold uppercase tracking-wider text-blue-950 flex items-center gap-1.5">
@@ -283,7 +274,6 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 />
               </div>
 
-              {/* PIC = Personal In Charge */}
               <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-extrabold uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
@@ -305,7 +295,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                   type="text"
                   value={project.picRole}
                   onChange={(e) => handleFieldChange('picRole', e.target.value)}
-                  placeholder="PIC — Mengurus Persiapan Project & Procurement"
+                  placeholder="Jabatan PIC — Persiapan Project & Procurement"
                   className="w-full px-3 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs text-slate-700"
                 />
               </div>
@@ -313,7 +303,6 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
 
             {/* Nilai Project & Bagian Admin */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Nilai Project (Rupiah) */}
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
                   <Wallet className="w-4 h-4 text-emerald-600" />
@@ -343,7 +332,6 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 </div>
               </div>
 
-              {/* Bagian Admin & Klien */}
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
@@ -366,6 +354,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                       type="text"
                       value={project.clientName}
                       onChange={(e) => handleFieldChange('clientName', e.target.value)}
+                      placeholder="Nama klien..."
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
                     />
                   </div>
@@ -393,17 +382,17 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-slate-800/90 border border-slate-700 space-y-1.5 text-xs">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">PM (Penanggung Jawab):</span>
-                  <span className="font-bold text-blue-300">{project.pmName}</span>
+                  <span className="font-bold text-blue-300 truncate">{project.pmName || '-'}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">PIC (Personal In Charge):</span>
-                  <span className="font-bold text-indigo-300">{project.picName}</span>
+                  <span className="font-bold text-indigo-300 truncate">{project.picName || '-'}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Bagian Admin:</span>
-                  <span className="font-bold text-emerald-300">{project.adminName}</span>
+                  <span className="font-bold text-emerald-300 truncate">{project.adminName || '-'}</span>
                 </div>
               </div>
 
@@ -447,7 +436,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
         </div>
       </div>
 
-      {/* TAHAP 2 (REVISI 2): PERSIAPAN PROJECT (SEBELUM PROCUREMENT — DIURUS PIC & DITERUSKAN KE ADMIN) */}
+      {/* TAHAP 2: PERSIAPAN PROJECT (SEBELUM PROCUREMENT — DIURUS PIC & DITERUSKAN KE ADMIN) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-sky-900 via-indigo-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -459,8 +448,8 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 Tahap Persiapan Project (Surat Penugasan, Surat Jalan, Surat Material & Lainnya)
               </h2>
               <p className="text-xs text-sky-200">
-                Diurus oleh <strong>PIC ({project.picName})</strong> sebelum Procurement, kemudian
-                surat diteruskan ke <strong>Bagian Admin ({project.adminName})</strong>
+                Diurus oleh <strong>PIC ({project.picName || '-'})</strong> sebelum Procurement,
+                kemudian surat diteruskan ke <strong>Bagian Admin ({project.adminName || '-'})</strong>
               </p>
             </div>
           </div>
@@ -468,7 +457,8 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
           <button
             type="button"
             onClick={handleForwardAllPrepToAdmin}
-            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-sm transition flex items-center gap-1.5"
+            disabled={(project.preparations || []).length === 0}
+            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs shadow-sm transition flex items-center gap-1.5"
           >
             <Send className="w-3.5 h-3.5" />
             Teruskan Semua Surat ke Bagian Admin
@@ -507,7 +497,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 type="text"
                 value={prepNumber}
                 onChange={(e) => setPrepNumber(e.target.value)}
-                placeholder="001/SP-CDW/XI/2026"
+                placeholder="Contoh: 001/SP/2026"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
               />
             </div>
@@ -521,7 +511,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 required
                 value={prepTitle}
                 onChange={(e) => setPrepTitle(e.target.value)}
-                placeholder="Contoh: Surat Penugasan Tim Instalasi & PIC..."
+                placeholder="Contoh: Surat Penugasan Tim & PIC..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
             </div>
@@ -647,6 +637,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                         <input
                           type="text"
                           value={doc.handledByPic}
+                          placeholder="Nama PIC..."
                           onChange={(e) =>
                             handleUpdatePreparationDoc(doc.id, 'handledByPic', e.target.value)
                           }
@@ -709,8 +700,8 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 Tahap Procurement Barang & Jasa (Diurus oleh PIC & Diteruskan ke Bagian Admin)
               </h2>
               <p className="text-xs text-slate-300">
-                PIC ({project.picName}) mengurus daftar pengadaan barang dan jasa serta meneruskan
-                dokumen/PO ke Bagian Admin ({project.adminName})
+                PIC ({project.picName || '-'}) mengurus daftar pengadaan barang dan jasa serta
+                meneruskan dokumen/PO ke Bagian Admin ({project.adminName || '-'})
               </p>
             </div>
           </div>
@@ -737,7 +728,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 required
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
-                placeholder="Contoh: Pengadaan Router / Jasa Instalasi..."
+                placeholder="Masukkan nama barang atau jasa..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -787,7 +778,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                 step="100000"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
-                placeholder="Contoh: 25000000"
+                placeholder="0"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
               />
             </div>
@@ -924,6 +915,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                         <input
                           type="text"
                           value={item.handledByPic || project.picName}
+                          placeholder="Nama PIC..."
                           onChange={(e) =>
                             handleUpdateProcurementRow(item.id, 'handledByPic', e.target.value)
                           }
@@ -932,7 +924,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                       </td>
                       <td className="p-1.5 border-r border-slate-200 bg-emerald-50/20">
                         <select
-                          value={item.adminForwardStatus || 'Sudah Diteruskan ke Admin'}
+                          value={item.adminForwardStatus || 'Belum Diteruskan'}
                           onChange={(e) =>
                             handleUpdateProcurementRow(
                               item.id,
@@ -979,7 +971,7 @@ export const Step1And2ProjectProcurement: React.FC<Step1And2Props> = ({
                     {formatRupiah(analytics.totalProcurement)}
                   </td>
                   <td colSpan={3} className="py-3 px-3 font-sans text-[11px] text-slate-300">
-                    {rasioProcurement}% dari Nilai Project • Diurus PIC: {project.picName}
+                    {rasioProcurement}% dari Nilai Project • PIC: {project.picName || '-'}
                   </td>
                 </tr>
               </tfoot>

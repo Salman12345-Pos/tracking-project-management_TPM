@@ -1,14 +1,41 @@
-import { CDWProject } from '../types';
+import { Project } from '../types';
 
-const IDB_NAME = 'CDW_Archive_Database_v1';
+const IDB_NAME = 'Project_Tracking_Archive_DB_v1';
 const IDB_STORE = 'projects_store';
-const LS_FALLBACK_KEY = 'cdw_project_tracking_archive_v3';
+const LS_FALLBACK_KEY = 'project_tracking_archive_v1';
+
+const LEGACY_IDB_NAMES = ['CDW_Archive_Database_v1'];
+const LEGACY_LS_KEYS = [
+  'cdw_project_tracking_archive_v3',
+  'cdw_project_tracking_scurve_v2',
+  'protrack_scurve_projects_v1',
+];
 
 export interface DatabaseSyncStatus {
   engine: string;
   filePath: string;
   lastSavedAt: string | null;
   isSyncedToDisk: boolean;
+}
+
+function clearLegacyBrowserStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of LEGACY_LS_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch (e) {
+    // Ignore
+  }
+  try {
+    if (window.indexedDB) {
+      for (const dbName of LEGACY_IDB_NAMES) {
+        window.indexedDB.deleteDatabase(dbName);
+      }
+    }
+  } catch (e) {
+    // Ignore
+  }
 }
 
 function openIndexedDB(): Promise<IDBDatabase> {
@@ -29,7 +56,7 @@ function openIndexedDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveToIndexedDB(projects: CDWProject[]): Promise<void> {
+export async function saveToIndexedDB(projects: Project[]): Promise<void> {
   try {
     const db = await openIndexedDB();
     const tx = db.transaction(IDB_STORE, 'readwrite');
@@ -53,14 +80,14 @@ export async function saveToIndexedDB(projects: CDWProject[]): Promise<void> {
   }
 }
 
-export async function loadFromIndexedDB(): Promise<CDWProject[] | null> {
+export async function loadFromIndexedDB(): Promise<Project[] | null> {
   try {
     const db = await openIndexedDB();
     const tx = db.transaction(IDB_STORE, 'readonly');
     const store = tx.objectStore(IDB_STORE);
     const req = store.getAll();
-    const result = await new Promise<CDWProject[]>((resolve, reject) => {
-      req.onsuccess = () => resolve(req.result as CDWProject[]);
+    const result = await new Promise<Project[]>((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result as Project[]);
       req.onerror = () => reject(req.error);
     });
     db.close();
@@ -75,7 +102,7 @@ export async function loadFromIndexedDB(): Promise<CDWProject[] | null> {
     const raw = localStorage.getItem(LS_FALLBACK_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
     // Ignore
@@ -84,24 +111,26 @@ export async function loadFromIndexedDB(): Promise<CDWProject[] | null> {
 }
 
 /**
- * Load arsip seluruh proyek dari File Database Lokal (database/cdw_projects_archive.json)
+ * Load arsip seluruh proyek dari File Database Lokal (database/projects_archive.json)
  * atau IndexedDB jika berjalan secara statis.
  */
 export async function loadProjectsFromLocalDatabase(
-  defaultProjects: CDWProject[]
-): Promise<{ projects: CDWProject[]; status: DatabaseSyncStatus }> {
+  defaultProjects: Project[]
+): Promise<{ projects: Project[]; status: DatabaseSyncStatus }> {
+  clearLegacyBrowserStorage();
+
   try {
     const res = await fetch('/api/archive-db', { method: 'GET' });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data.projects) && data.projects.length > 0) {
+      if (Array.isArray(data.projects)) {
         await saveToIndexedDB(data.projects);
         return {
           projects: data.projects,
           status: {
             engine: 'Embedded File JSON DB + IndexedDB (Tanpa MySQL)',
-            filePath: 'database/cdw_projects_archive.json',
-            lastSavedAt: data.updatedAt || new Date().toISOString(),
+            filePath: 'database/projects_archive.json',
+            lastSavedAt: data.updatedAt || null,
             isSyncedToDisk: true,
           },
         };
@@ -112,7 +141,7 @@ export async function loadProjectsFromLocalDatabase(
   }
 
   const idbProjects = await loadFromIndexedDB();
-  if (idbProjects && idbProjects.length > 0) {
+  if (idbProjects !== null) {
     const syncRes = await saveProjectsToLocalDatabase(idbProjects);
     return {
       projects: idbProjects,
@@ -128,11 +157,11 @@ export async function loadProjectsFromLocalDatabase(
 }
 
 /**
- * Simpan arsip seluruh proyek ke File Database Lokal (database/cdw_projects_archive.json)
+ * Simpan arsip seluruh proyek ke File Database Lokal (database/projects_archive.json)
  * dan IndexedDB secara otomatis.
  */
 export async function saveProjectsToLocalDatabase(
-  projects: CDWProject[]
+  projects: Project[]
 ): Promise<DatabaseSyncStatus> {
   await saveToIndexedDB(projects);
 
@@ -146,7 +175,7 @@ export async function saveProjectsToLocalDatabase(
       const data = await res.json();
       return {
         engine: 'Embedded File JSON DB + IndexedDB (Tanpa MySQL)',
-        filePath: data.dbPath || 'database/cdw_projects_archive.json',
+        filePath: data.dbPath || 'database/projects_archive.json',
         lastSavedAt: data.updatedAt || new Date().toISOString(),
         isSyncedToDisk: true,
       };
@@ -157,7 +186,7 @@ export async function saveProjectsToLocalDatabase(
 
   return {
     engine: 'Browser IndexedDB Archive (Tanpa MySQL)',
-    filePath: 'IndexedDB://CDW_Archive_Database_v1',
+    filePath: 'IndexedDB://Project_Tracking_Archive_DB_v1',
     lastSavedAt: new Date().toISOString(),
     isSyncedToDisk: false,
   };

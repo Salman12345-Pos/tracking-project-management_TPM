@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DB_DIR = path.resolve(__dirname, 'database');
-const DB_FILE = path.resolve(DB_DIR, 'cdw_projects_archive.json');
+const DB_FILE = path.resolve(DB_DIR, 'projects_archive.json');
 
 function localFileDatabasePlugin() {
   return {
-    name: 'cdw-local-file-database',
+    name: 'local-file-database',
     configureServer(server: any) {
       server.middlewares.use('/api/archive-db', (req: any, res: any, next: any) => {
         try {
@@ -25,7 +25,7 @@ function localFileDatabasePlugin() {
             } else {
               res.setHeader('Content-Type', 'application/json');
               res.statusCode = 200;
-              res.end(JSON.stringify({ projects: null, updatedAt: null }));
+              res.end(JSON.stringify({ projects: [], updatedAt: null }));
             }
             return;
           }
@@ -41,7 +41,7 @@ function localFileDatabasePlugin() {
                 const payload = {
                   updatedAt: new Date().toISOString(),
                   totalProjects: Array.isArray(parsed.projects) ? parsed.projects.length : 0,
-                  projects: parsed.projects || [],
+                  projects: Array.isArray(parsed.projects) ? parsed.projects : [],
                 };
                 fs.writeFileSync(DB_FILE, JSON.stringify(payload, null, 2), 'utf-8');
                 res.setHeader('Content-Type', 'application/json');
@@ -50,7 +50,7 @@ function localFileDatabasePlugin() {
                   JSON.stringify({
                     ok: true,
                     updatedAt: payload.updatedAt,
-                    dbPath: 'database/cdw_projects_archive.json',
+                    dbPath: 'database/projects_archive.json',
                   })
                 );
               } catch (err: any) {

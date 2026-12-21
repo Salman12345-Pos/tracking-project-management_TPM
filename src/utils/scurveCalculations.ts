@@ -1,5 +1,5 @@
 import {
-  CDWProject,
+  Project,
   ComputedTimeLogPoint,
   ProjectSummaryAnalytics,
 } from '../types';
@@ -37,7 +37,7 @@ export function formatRupiah(amount: number | null | undefined, compact = false)
   }).format(amount);
 }
 
-export function calculateCDWProjectAnalytics(project: CDWProject): ProjectSummaryAnalytics {
+export function calculateProjectAnalytics(project: Project): ProjectSummaryAnalytics {
   const projectValue = Math.max(0, Number(project.projectValue) || 0);
   const preparations = project.preparations || [];
   const procurements = project.procurements || [];
@@ -48,7 +48,6 @@ export function calculateCDWProjectAnalytics(project: CDWProject): ProjectSummar
     (d) => d.adminForwardStatus !== 'Belum Diteruskan'
   ).length;
 
-  // 1. Hitung Total Procurement Barang & Jasa
   let totalProcurementBarang = 0;
   let totalProcurementJasa = 0;
 
@@ -63,7 +62,6 @@ export function calculateCDWProjectAnalytics(project: CDWProject): ProjectSummar
   }
   const totalProcurement = totalProcurementBarang + totalProcurementJasa;
 
-  // 2. Hitung Perjalanan Time Logs (Progress %, Cash Flow Keluar & Dokumentasi Foto)
   let plannedCum = 0;
   let actualCum = 0;
   let cashOutCum = 0;

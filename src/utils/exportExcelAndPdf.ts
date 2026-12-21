@@ -1,38 +1,43 @@
-import { CDWProject, ProjectSummaryAnalytics } from '../types';
+import { Project, ProjectSummaryAnalytics } from '../types';
 import { formatRupiah } from './scurveCalculations';
 
 /**
  * Menghasilkan file Microsoft Excel (.xls) yang rapi, berwarna, dan berborder lengkap
- * untuk Laporan Tracking Project Management PT Cipta Duta Wacana.
+ * untuk Laporan Tracking Project Management.
  */
 export function exportFormattedExcel(
-  project: CDWProject,
+  project: Project,
   analytics: ProjectSummaryAnalytics
 ): void {
   const isProfit = analytics.financialStatus === 'UNTUNG';
   const isLoss = analytics.financialStatus === 'RUGI';
 
-  const prepRowsHtml = (project.preparations || [])
-    .map(
-      (doc, idx) => `
+  const prepRowsHtml =
+    (project.preparations || []).length > 0
+      ? (project.preparations || [])
+          .map(
+            (doc, idx) => `
       <tr>
         <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${idx + 1}</td>
         <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${doc.docType}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.docNumber}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.title}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${doc.date}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.handledByPic}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.docNumber || '-'}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.title || '-'}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${doc.date || '-'}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">${doc.handledByPic || '-'}</td>
         <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:${
           doc.adminForwardStatus === 'Belum Diteruskan' ? '#b45309' : '#047857'
         };">${doc.adminForwardStatus}</td>
         <td style="border:1px solid #cbd5e1; padding:6px;">${doc.adminReceivedBy || '-'}</td>
       </tr>`
-    )
-    .join('');
+          )
+          .join('')
+      : `<tr><td colspan="8" style="border:1px solid #cbd5e1; padding:8px; text-align:center; color:#64748b;">Belum ada data dokumen persiapan</td></tr>`;
 
-  const procRowsHtml = (project.procurements || [])
-    .map(
-      (p, idx) => `
+  const procRowsHtml =
+    (project.procurements || []).length > 0
+      ? (project.procurements || [])
+          .map(
+            (p, idx) => `
       <tr>
         <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${idx + 1}</td>
         <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${p.itemName}</td>
@@ -45,17 +50,23 @@ export function exportFormattedExcel(
         <td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-weight:bold;">${formatRupiah(
           p.totalPrice
         )}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px;">${p.handledByPic || project.picName}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">${
+          p.handledByPic || project.picName || '-'
+        }</td>
         <td style="border:1px solid #cbd5e1; padding:6px;">${p.adminForwardStatus || '-'}</td>
       </tr>`
-    )
-    .join('');
+          )
+          .join('')
+      : `<tr><td colspan="9" style="border:1px solid #cbd5e1; padding:8px; text-align:center; color:#64748b;">Belum ada data procurement</td></tr>`;
 
-  const timeLogRowsHtml = analytics.curvePoints
-    .map((pt, idx) => {
-      const rawLog = project.timeLogs[idx];
-      const photoNames = (rawLog?.photos || []).map((ph) => ph.title).join(', ') || 'Tidak ada foto';
-      return `
+  const timeLogRowsHtml =
+    analytics.curvePoints.length > 0
+      ? analytics.curvePoints
+          .map((pt, idx) => {
+            const rawLog = project.timeLogs[idx];
+            const photoNames =
+              (rawLog?.photos || []).map((ph) => ph.title).join(', ') || 'Tidak ada foto';
+            return `
       <tr>
         <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-weight:bold;">${
           pt.periodLabel
@@ -81,8 +92,9 @@ export function exportFormattedExcel(
           pt.photoCount
         } Foto (${photoNames})</td>
       </tr>`;
-    })
-    .join('');
+          })
+          .join('')
+      : `<tr><td colspan="9" style="border:1px solid #cbd5e1; padding:8px; text-align:center; color:#64748b;">Belum ada data time logs</td></tr>`;
 
   const bast = project.bastAndBilling;
 
@@ -97,7 +109,7 @@ export function exportFormattedExcel(
         <x:ExcelWorkbook>
           <x:ExcelWorksheets>
             <x:ExcelWorksheet>
-              <x:Name>Laporan Project CDW</x:Name>
+              <x:Name>Laporan Project</x:Name>
               <x:WorksheetOptions>
                 <x:DisplayGridlines/>
               </x:WorksheetOptions>
@@ -115,7 +127,7 @@ export function exportFormattedExcel(
       <table>
         <tr>
           <td colspan="9" style="background:#0f172a; color:#ffffff; font-size:15pt; font-weight:bold; padding:12px;">
-            PT CIPTA DUTA WACANA — LAPORAN TRACKING PROJECT MANAGEMENT &amp; KURVA S
+            LAPORAN TRACKING PROJECT MANAGEMENT &amp; KURVA S
           </td>
         </tr>
         <tr>
@@ -124,7 +136,7 @@ export function exportFormattedExcel(
               day: '2-digit',
               month: 'long',
               year: 'numeric',
-            })} | Kode Project: <b>${project.projectCode}</b>
+            })} | Kode Project: <b>${project.projectCode || '-'}</b>
           </td>
         </tr>
       </table>
@@ -138,7 +150,7 @@ export function exportFormattedExcel(
         </tr>
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold; width:220px;">Nama Project</td>
-          <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${project.projectName}</td>
+          <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${project.projectName || '-'}</td>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold; width:220px;">Nilai Project (Kontrak)</td>
           <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#047857; font-size:12pt;">${formatRupiah(
             analytics.projectValue
@@ -147,20 +159,20 @@ export function exportFormattedExcel(
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">PM (Penanggung Jawab)</td>
           <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#1e40af;">${
-            project.pmName
-          } (${project.pmRole})</td>
+            project.pmName || '-'
+          }${project.pmRole ? ` (${project.pmRole})` : ''}</td>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">PIC (Personal In Charge)</td>
           <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#4338ca;">${
-            project.picName
-          } (${project.picRole})</td>
+            project.picName || '-'
+          }${project.picRole ? ` (${project.picRole})` : ''}</td>
         </tr>
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Bagian Admin Penerima</td>
-          <td style="border:1px solid #cbd5e1; padding:6px;">${project.adminName}</td>
+          <td style="border:1px solid #cbd5e1; padding:6px;">${project.adminName || '-'}</td>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Klien &amp; Jadwal</td>
-          <td style="border:1px solid #cbd5e1; padding:6px;">${project.clientName} (${
-    project.startDate
-  } s/d ${project.targetEndDate})</td>
+          <td style="border:1px solid #cbd5e1; padding:6px;">${project.clientName || '-'} (${
+    project.startDate || '-'
+  } s/d ${project.targetEndDate || '-'})</td>
         </tr>
       </table>
 
@@ -244,16 +256,16 @@ export function exportFormattedExcel(
         </tr>
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Nomor &amp; Tanggal BAST</td>
-          <td style="border:1px solid #cbd5e1; padding:6px;">${bast.bastNumber} (${bast.bastDate})</td>
+          <td style="border:1px solid #cbd5e1; padding:6px;">${bast.bastNumber || '-'} (${bast.bastDate || '-'})</td>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Status Kirim ke Admin</td>
           <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#047857;">${
             bast.sentToAdminStatus
-          } (Penerima: ${bast.adminPicName})</td>
+          } (Penerima: ${bast.adminPicName || '-'})</td>
         </tr>
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Nomor Invoice &amp; Faktur Pajak</td>
-          <td style="border:1px solid #cbd5e1; padding:6px;">${bast.invoiceNumber} | FP: ${
-    bast.taxInvoiceNumber
+          <td style="border:1px solid #cbd5e1; padding:6px;">${bast.invoiceNumber || '-'} | FP: ${
+    bast.taxInvoiceNumber || '-'
   }</td>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Nominal Tagihan &amp; Status Bayar</td>
           <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${formatRupiah(
@@ -262,9 +274,9 @@ export function exportFormattedExcel(
         </tr>
         <tr>
           <td style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc; font-weight:bold;">Kelengkapan Dokumen Tagihan</td>
-          <td colspan="3" style="border:1px solid #cbd5e1; padding:6px;">${(
-            bast.includedDocuments || []
-          ).join(', ')} — Catatan: ${bast.adminNotes}</td>
+          <td colspan="3" style="border:1px solid #cbd5e1; padding:6px;">${
+            (bast.includedDocuments || []).join(', ') || '-'
+          }${bast.adminNotes ? ` — Catatan: ${bast.adminNotes}` : ''}</td>
         </tr>
       </table>
 
@@ -314,7 +326,8 @@ export function exportFormattedExcel(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Laporan_Project_${project.projectCode}_PT_Cipta_Duta_Wacana.xls`;
+  const safeCode = (project.projectCode || 'Project').replace(/[^a-zA-Z0-9_-]/g, '_');
+  a.download = `Laporan_Project_${safeCode}.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

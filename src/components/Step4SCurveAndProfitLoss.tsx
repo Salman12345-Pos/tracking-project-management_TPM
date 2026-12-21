@@ -19,11 +19,11 @@ import {
   DollarSign,
   Clock,
 } from 'lucide-react';
-import { CDWProject, ProjectSummaryAnalytics } from '../types';
+import { Project, ProjectSummaryAnalytics } from '../types';
 import { formatPercent, formatRupiah } from '../utils/scurveCalculations';
 
 interface Step4Props {
-  project: CDWProject;
+  project: Project;
   analytics: ProjectSummaryAnalytics;
 }
 
@@ -113,7 +113,7 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
             </h2>
             <p className="text-xs text-indigo-200">
               Visualisasi Kurva S dari Time Logs pengerjaan, pencapaian 100% Project Completion,
-              serta kesimpulan akhir Untung atau Rugi bagi PT Cipta Duta Wacana
+              serta kesimpulan akhir Untung atau Rugi
             </p>
           </div>
         </div>
@@ -182,7 +182,9 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
                   {analytics.isCompleted
-                    ? `Seluruh tahapan Time Logs telah selesai 100%, BAST diserahkan ke Bagian Admin (${project.adminName}) untuk penagihan.`
+                    ? `Seluruh tahapan Time Logs telah selesai 100%, BAST diserahkan ke Bagian Admin (${
+                        project.adminName || '-'
+                      }) untuk penagihan.`
                     : `Masih tersisa ${analytics.remainingProgressPct.toFixed(
                         1
                       )}% tahapan pekerjaan untuk mencapai 100% Project Completion.`}
@@ -193,11 +195,11 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
             <div className="mt-4 pt-3 border-t border-slate-200/80 grid grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-slate-500 block">PM (Penanggung Jawab):</span>
-                <strong className="text-slate-900">{project.pmName}</strong>
+                <strong className="text-slate-900">{project.pmName || '-'}</strong>
               </div>
               <div>
                 <span className="text-slate-500 block">PIC (Personal In Charge):</span>
-                <strong className="text-slate-900">{project.picName}</strong>
+                <strong className="text-slate-900">{project.picName || '-'}</strong>
               </div>
             </div>
           </div>
@@ -264,7 +266,7 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
                     ? `Total pengeluaran biaya (cash flow) melebihi Nilai Project sebesar ${formatRupiah(
                         Math.abs(analytics.profitOrLossAmount)
                       )}.`
-                    : 'Total pengeluaran biaya sama persis dengan Nilai Project.'}
+                    : 'Total pengeluaran biaya sama dengan Nilai Project (atau belum ada data nilai/biaya).'}
                 </p>
               </div>
             </div>
@@ -314,14 +316,23 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
           </div>
 
           <div className="h-[410px] w-full bg-white p-4 rounded-xl border border-slate-200">
-            {chartMode === 'percent_scurve' ? (
+            {analytics.curvePoints.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2">
+                <TrendingUp className="w-10 h-10 text-slate-300" />
+                <p className="text-sm font-bold text-slate-500">Grafik Kurva S Belum Tersedia</p>
+                <p className="text-xs max-w-md">
+                  Tambahkan data tahapan pada <strong>Tahap 4 (Time Logs)</strong> untuk menampilkan
+                  perjalanan Kurva S secara otomatis.
+                </p>
+              </div>
+            ) : chartMode === 'percent_scurve' ? (
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                   data={analytics.curvePoints}
                   margin={{ top: 20, right: 30, left: 5, bottom: 10 }}
                 >
                   <defs>
-                    <linearGradient id="cdwActualGrad" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="actualAreaGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.22} />
                       <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
                     </linearGradient>
@@ -368,7 +379,7 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
                   <Area
                     type="monotone"
                     dataKey="actualCum"
-                    fill="url(#cdwActualGrad)"
+                    fill="url(#actualAreaGrad)"
                     stroke="none"
                     legendType="none"
                     tooltipType="none"
@@ -478,8 +489,8 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
               Tabel Data Perjalanan Kurva S (Progress Completion 100% & Cash Flow Untung/Rugi)
             </span>
             <span className="text-xs font-semibold text-slate-600">
-              PM: <strong className="text-blue-700">{project.pmName}</strong> • PIC:{' '}
-              <strong className="text-indigo-700">{project.picName}</strong>
+              PM: <strong className="text-blue-700">{project.pmName || '-'}</strong> • PIC:{' '}
+              <strong className="text-indigo-700">{project.picName || '-'}</strong>
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -603,22 +614,26 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
           </div>
         </div>
 
-        {/* Kolom Pengesahan & Tanda Tangan Resmi (Tampil Saat Cetak PDF & di Bawah Laporan) */}
+        {/* Kolom Pengesahan & Tanda Tangan Resmi */}
         <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center text-xs">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div className="font-bold text-slate-600">Disetujui Oleh,</div>
             <div className="text-[11px] text-blue-700 font-bold">PM (Penanggung Jawab)</div>
             <div className="h-14"></div>
-            <div className="font-extrabold text-slate-900 underline">{project.pmName}</div>
-            <div className="text-[11px] text-slate-500">{project.pmRole}</div>
+            <div className="font-extrabold text-slate-900 underline">
+              {project.pmName || '( .............................. )'}
+            </div>
+            <div className="text-[11px] text-slate-500">{project.pmRole || 'Penanggung Jawab'}</div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div className="font-bold text-slate-600">Dilaksanakan & Diurus Oleh,</div>
             <div className="text-[11px] text-indigo-700 font-bold">PIC (Personal In Charge)</div>
             <div className="h-14"></div>
-            <div className="font-extrabold text-slate-900 underline">{project.picName}</div>
-            <div className="text-[11px] text-slate-500">{project.picRole}</div>
+            <div className="font-extrabold text-slate-900 underline">
+              {project.picName || '( .............................. )'}
+            </div>
+            <div className="text-[11px] text-slate-500">{project.picRole || 'Personal In Charge'}</div>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -627,7 +642,9 @@ export const Step4SCurveAndProfitLoss: React.FC<Step4Props> = ({
               Bagian Admin (Invoice & Penagihan)
             </div>
             <div className="h-14"></div>
-            <div className="font-extrabold text-slate-900 underline">{project.adminName}</div>
+            <div className="font-extrabold text-slate-900 underline">
+              {project.adminName || '( .............................. )'}
+            </div>
             <div className="text-[11px] text-slate-500">Bagian Administrasi & Keuangan</div>
           </div>
         </div>
